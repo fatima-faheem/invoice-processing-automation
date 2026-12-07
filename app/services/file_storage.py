@@ -79,3 +79,7 @@ async def save_invoice_file(file: UploadFile) -> dict:
         "file_size": total_size,
         "file_type": extension
     }
+
+# Delete stored invoice file
+def delete_invoice_file(file_path: str) -> None:
+    Path(file_path).unlink(missing_ok=True)

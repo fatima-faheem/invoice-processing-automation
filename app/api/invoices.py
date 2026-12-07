@@ -1,8 +1,10 @@
 
-from fastapi import APIRouter, UploadFile, File, HTTPException
+import asyncpg
 
-from app.services.file_storage import save_invoice_file
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 
+from app.core.database import get_db_connection
+from app.services.invoice_service import process_invoice_upload
 
 router = APIRouter(
     prefix="/invoices",
@@ -10,16 +12,15 @@ router = APIRouter(
 )
 
 
+# Upload invoice
 @router.post("/upload")
-async def upload_invoice(file: UploadFile = File(...)):
-
+async def upload_invoice(
+    file: UploadFile = File(...),
+    connection: asyncpg.Connection = Depends(get_db_connection)
+):
     try:
-        result = await save_invoice_file(file)
-
-        return {
-            "message": "Invoice uploaded successfully",
-            **result
-        }
+        # Process invoice
+        return await process_invoice_upload(file, connection)
 
     except ValueError as error:
         raise HTTPException(
@@ -27,11 +28,6 @@ async def upload_invoice(file: UploadFile = File(...)):
             detail=str(error)
         )
 
-    except OSError:
-        raise HTTPException(
-            status_code=500,
-            detail="Unable to save the uploaded file."
-        )
-
     finally:
+        # Close temporary upload file
         await file.close()
