@@ -1,4 +1,4 @@
-Step 1 — Create the invoices table
+-- Step 1: Create the invoices table
 CREATE TABLE invoices (
     id SERIAL PRIMARY KEY,
     original_filename VARCHAR(255) NOT NULL,
