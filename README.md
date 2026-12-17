@@ -18,7 +18,7 @@ Reduce manual invoice processing by using AI for document understanding and Pyth
 
 ## Technology Stack
 
-- Python
+- Python 3.14
 - FastAPI
 - Pydantic
 - Google Gemini API
