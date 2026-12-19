@@ -1,9 +1,12 @@
+
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from google import genai
 
 from app.api.routes import router
 from app.api.invoices import router as invoices_router
+from app.core.config import settings
 from app.core.database import create_db_pool
 
 
@@ -11,9 +14,26 @@ from app.core.database import create_db_pool
 async def lifespan(app: FastAPI):
     app.state.pool = await create_db_pool()
 
-    yield
+    gemini_base_client = None
 
-    await app.state.pool.close()
+    if settings.gemini_api_key:
+        gemini_base_client = genai.Client(
+            api_key=settings.gemini_api_key
+        )
+
+        app.state.gemini_client = gemini_base_client.aio
+    else:
+        app.state.gemini_client = None
+
+    try:
+        yield
+
+    finally:
+        if gemini_base_client:
+            await app.state.gemini_client.aclose()
+            gemini_base_client.close()
+
+        await app.state.pool.close()
 
 
 app = FastAPI(
