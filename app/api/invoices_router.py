@@ -6,6 +6,8 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from app.core.database import get_db_connection
 from app.services.invoice_service import process_invoice_upload
 
+from app.core.gemini import get_gemini_client
+
 router = APIRouter(
     prefix="/invoices",
     tags=["Invoices"]
@@ -16,7 +18,8 @@ router = APIRouter(
 @router.post("/upload")
 async def upload_invoice(
     file: UploadFile = File(...),
-    connection: asyncpg.Connection = Depends(get_db_connection)
+    connection: asyncpg.Connection = Depends(get_db_connection),
+    gemini_client = Depends(get_gemini_client)
 ):
     try:
         # Process invoice

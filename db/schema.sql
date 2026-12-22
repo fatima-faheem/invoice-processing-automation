@@ -9,4 +9,3 @@ CREATE TABLE invoices (
     status VARCHAR(30) NOT NULL DEFAULT 'uploaded',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
-

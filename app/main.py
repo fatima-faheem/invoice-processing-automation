@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from google import genai
 
 from app.api.routes import router
-from app.api.invoices import router as invoices_router
+from app.api.invoices_router import router as invoices_router
 from app.core.config import settings
 from app.core.database import create_db_pool
 
