@@ -1,4 +1,3 @@
-
 import os
 from pathlib import Path
 from urllib.parse import urlparse
@@ -29,7 +28,9 @@ if database_name != "invoice_test_db":
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 
 from app.main import app
-from app.services import file_storage
+from app.core.gemini import get_gemini_client
+from app.services import file_storage, invoice_service
+from app.schemas.invoice import InvoiceExtraction
 
 
 # Application lifecycle and HTTP client
@@ -49,14 +50,14 @@ async def client():
 
 
 # Database cleanup
-@pytest_asyncio.fixture(loop_scope="session")
+@pytest_asyncio.fixture
 async def clean_db(client):
     await app.state.pool.execute(
-        "TRUNCATE TABLE invoices RESTART IDENTITY"
+        "TRUNCATE TABLE invoices RESTART IDENTITY CASCADE"
     )
 
 
-@pytest_asyncio.fixture(loop_scope="session")
+@pytest_asyncio.fixture
 async def db_connection(client, clean_db):
     async with app.state.pool.acquire() as connection:
         yield connection
@@ -77,7 +78,6 @@ def pdf_bytes():
 
 
 @pytest.fixture
-
 def png_bytes():
     return b"\x89PNG\r\n\x1a\n" + b"fake png content" * 10
 
@@ -85,3 +85,63 @@ def png_bytes():
 @pytest.fixture
 def jpg_bytes():
     return b"\xff\xd8\xff\xe0" + b"fake jpg content" * 10
+
+
+# Predictable extracted invoice data
+@pytest.fixture
+def extracted_invoice():
+    return InvoiceExtraction.model_validate({
+        "vendor": {
+            "name": "ABC Supplies",
+            "tax_id": "12345",
+            "email": "billing@abc.com",
+            "phone": "03001234567",
+            "address": "Lahore, Pakistan"
+        },
+        "invoice": {
+            "invoice_number": "INV-001",
+            "invoice_date": "2026-12-20",
+            "due_date": "2027-01-20",
+            "currency": "PKR",
+            "subtotal": "15000.00",
+            "tax_amount": "2700.00",
+            "total_amount": "17700.00"
+        },
+        "items": [
+            {
+                "description": "Office chairs",
+                "quantity": "5",
+                "unit_price": "3000.00",
+                "line_total": "15000.00"
+            }
+        ]
+    })
+
+
+# Replace the extraction operation with a predictable test double
+@pytest.fixture
+def mock_invoice_extraction(monkeypatch, extracted_invoice):
+    async def fake_extract_invoice_data(
+        gemini_client,
+        file_path,
+        file_type
+    ):
+        return extracted_invoice
+
+    monkeypatch.setattr(
+        invoice_service,
+        "extract_invoice_data",
+        fake_extract_invoice_data
+    )
+
+    return fake_extract_invoice_data
+
+
+# Provide a fake Gemini dependency for API tests
+@pytest.fixture
+def gemini_client_override():
+    app.dependency_overrides[get_gemini_client] = lambda: object()
+
+    yield
+
+    app.dependency_overrides.pop(get_gemini_client, None)

@@ -23,7 +23,7 @@ async def upload_invoice(
 ):
     try:
         # Process invoice
-        return await process_invoice_upload(file, connection)
+        return await process_invoice_upload(file, connection, gemini_client)
 
     except ValueError as error:
         raise HTTPException(
